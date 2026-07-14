@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
 
+const OBSERVATION_START = '2026-05-16'
+const OBSERVATION_END = '2026-07-14'
+
 const incidents = [
   {
     id: 'INC-260516-01',
@@ -96,6 +99,177 @@ const incidents = [
       ['08:02:05', 'SUCCESS', '驗證服務恢復正常'],
     ],
   },
+  {
+    id: 'INC-260603-06',
+    system: 'API Gateway',
+    node: 'GW-01',
+    severity: 'High',
+    status: 'Resolved',
+    start: '2026-06-03 14:18',
+    end: '2026-06-03 14:39',
+    duration: 21,
+    owner: 'Platform Ops',
+    rootCause: 'Ingress route table drift after hot patch',
+    summary: 'A stale route mapping caused intermittent 502 responses until route tables were synchronized.',
+    timeline: [
+      ['14:18:06', 'ERROR', 'Gateway route lookup failed on shard 1'],
+      ['14:21:17', 'ALERT', 'HTTP 5xx ratio exceeded alert threshold'],
+      ['14:30:28', 'ACTION', '重新同步 route table 並清除快取'],
+      ['14:39:03', 'SUCCESS', '流量恢復穩定，錯誤率回落'],
+    ],
+  },
+  {
+    id: 'INC-260607-07',
+    system: 'Scheduler',
+    node: 'SCH-01',
+    severity: 'Medium',
+    status: 'Resolved',
+    start: '2026-06-07 03:40',
+    end: '2026-06-07 03:56',
+    duration: 16,
+    owner: 'Core Services',
+    rootCause: 'Cron worker contention on midnight backlog',
+    summary: 'Competing maintenance jobs delayed queued schedules and temporarily blocked execution slots.',
+    timeline: [
+      ['03:40:05', 'WARN', '排程延遲累積超過 300 jobs'],
+      ['03:44:49', 'ERROR', 'worker lock contention detected'],
+      ['03:50:12', 'ACTION', '暫停低優先作業並釋放執行槽位'],
+      ['03:56:00', 'SUCCESS', '排程吞吐量恢復正常'],
+    ],
+  },
+  {
+    id: 'INC-260612-08',
+    system: 'Auth Service',
+    node: 'AUTH-03',
+    severity: 'High',
+    status: 'Resolved',
+    start: '2026-06-12 11:05',
+    end: '2026-06-12 11:28',
+    duration: 23,
+    owner: 'Identity Platform',
+    rootCause: 'Session signer key rotation mismatch',
+    summary: 'Token validation failed across two zones after a partial key rotation rollout.',
+    timeline: [
+      ['11:05:09', 'ERROR', 'JWT signature validation mismatch'],
+      ['11:09:31', 'ALERT', '登入失敗率上升至 17%'],
+      ['11:19:40', 'ACTION', '回滾 key rotation 並刷新 signer cache'],
+      ['11:28:02', 'SUCCESS', '驗證成功率回到基線'],
+    ],
+  },
+  {
+    id: 'INC-260619-09',
+    system: 'Order Database',
+    node: 'DB-REPLICA-2',
+    severity: 'Critical',
+    status: 'Resolved',
+    start: '2026-06-19 20:12',
+    end: '2026-06-19 20:40',
+    duration: 28,
+    owner: 'Database Team',
+    rootCause: 'Replication lag and failover health check timeout',
+    summary: 'Replica lag exceeded failover limits and blocked write routing until replay caught up.',
+    timeline: [
+      ['20:12:14', 'ERROR', 'replication lag exceeded 180s threshold'],
+      ['20:18:37', 'ALERT', 'write path reroute failed health checks'],
+      ['20:30:10', 'ACTION', '手動提升候選節點並重跑 WAL replay'],
+      ['20:40:08', 'SUCCESS', '資料寫入路徑恢復'],
+    ],
+  },
+  {
+    id: 'INC-260624-10',
+    system: 'Power Module',
+    node: 'PWR-02',
+    severity: 'Medium',
+    status: 'Resolved',
+    start: '2026-06-24 06:22',
+    end: '2026-06-24 06:37',
+    duration: 15,
+    owner: 'Infra Support',
+    rootCause: 'Cooling fan sensor jitter triggered protective cycle',
+    summary: 'Transient sensor spikes caused the power subsystem to enter a brief safety cycle.',
+    timeline: [
+      ['06:22:00', 'WARN', '溫控感測訊號抖動'],
+      ['06:26:18', 'ERROR', '保護模式啟動，模組輸出降載'],
+      ['06:31:07', 'ACTION', '更換感測閾值設定並重置控制器'],
+      ['06:37:11', 'SUCCESS', '電源輸出恢復額定範圍'],
+    ],
+  },
+  {
+    id: 'INC-260630-11',
+    system: 'API Gateway',
+    node: 'GW-04',
+    severity: 'High',
+    status: 'Resolved',
+    start: '2026-06-30 16:45',
+    end: '2026-06-30 17:07',
+    duration: 22,
+    owner: 'Platform Ops',
+    rootCause: 'Connection pool starvation under burst traffic',
+    summary: 'Burst traffic exhausted available upstream sockets and increased request timeout rates.',
+    timeline: [
+      ['16:45:33', 'WARN', 'upstream pool saturation > 95%'],
+      ['16:49:10', 'ERROR', 'request timeout spikes detected'],
+      ['16:58:45', 'ACTION', '擴充 upstream pool 並調整 keepalive'],
+      ['17:07:06', 'SUCCESS', 'timeout ratio 恢復正常'],
+    ],
+  },
+  {
+    id: 'INC-260704-12',
+    system: 'Scheduler',
+    node: 'SCH-03',
+    severity: 'Medium',
+    status: 'Resolved',
+    start: '2026-07-04 01:14',
+    end: '2026-07-04 01:31',
+    duration: 17,
+    owner: 'Core Services',
+    rootCause: 'Misaligned queue priority weights after deploy',
+    summary: 'Priority inversion caused delayed execution for critical recurring jobs.',
+    timeline: [
+      ['01:14:22', 'WARN', 'high-priority queue starvation detected'],
+      ['01:20:15', 'ERROR', 'critical job miss count exceeded SLO'],
+      ['01:26:01', 'ACTION', '套用修正後權重設定並重整佇列'],
+      ['01:31:27', 'SUCCESS', '排程 SLA 指標恢復'],
+    ],
+  },
+  {
+    id: 'INC-260709-13',
+    system: 'Auth Service',
+    node: 'AUTH-09',
+    severity: 'High',
+    status: 'Resolved',
+    start: '2026-07-09 12:50',
+    end: '2026-07-09 13:14',
+    duration: 24,
+    owner: 'Identity Platform',
+    rootCause: 'Rate limiter config drift between regions',
+    summary: 'Uneven rate limiting rejected valid auth bursts in one region and increased retries.',
+    timeline: [
+      ['12:50:19', 'ERROR', '429 responses surged in APAC auth cluster'],
+      ['12:55:42', 'ALERT', 'token issue latency exceeded p95 target'],
+      ['13:06:10', 'ACTION', '同步限流設定並重載 edge policy'],
+      ['13:14:03', 'SUCCESS', '登入成功率恢復'],
+    ],
+  },
+  {
+    id: 'INC-260714-14',
+    system: 'Order Database',
+    node: 'DB-PRIMARY',
+    severity: 'Critical',
+    status: 'Monitoring',
+    start: '2026-07-14 08:11',
+    end: '2026-07-14 08:36',
+    duration: 25,
+    owner: 'Database Team',
+    rootCause: 'Checkpoint backlog after storage latency spike',
+    summary: 'Write throughput dropped when checkpoint queues expanded faster than flush capacity.',
+    timeline: [
+      ['08:11:02', 'ERROR', 'checkpoint queue depth exceeded limit'],
+      ['08:16:31', 'ALERT', 'transaction commit latency crossed 2.5s'],
+      ['08:27:54', 'ACTION', '調整 flush batch 並暫停非必要分析查詢'],
+      ['08:36:20', 'SUCCESS', '寫入延遲回到可接受範圍，持續監控中'],
+    ],
+  },
 ]
 
 function severityClass(severity) {
@@ -115,34 +289,52 @@ function fmtMinutes(mins) {
 }
 
 function buildDailyData() {
-  const start = new Date('2026-05-16')
-  return Array.from({ length: 16 }, (_, i) => {
-    const d = new Date(start)
-    d.setDate(start.getDate() + i)
-    const key = d.toISOString().slice(0, 10)
-    const incident = incidents.find((item) => item.start.startsWith(key))
-    return {
-      key,
-      label: `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`,
-      minutes: incident ? incident.duration : 0,
-      system: incident ? incident.system : 'Stable',
+  const start = new Date(OBSERVATION_START)
+  const end = new Date(OBSERVATION_END)
+  const byDate = incidents.reduce((acc, item) => {
+    const key = item.start.slice(0, 10)
+    if (!acc[key]) {
+      acc[key] = { minutes: 0, systems: new Set() }
     }
-  })
+    acc[key].minutes += item.duration
+    acc[key].systems.add(item.system)
+    return acc
+  }, {})
+
+  const result = []
+  const cursor = new Date(start)
+  while (cursor <= end) {
+    const key = cursor.toISOString().slice(0, 10)
+    const day = byDate[key]
+    result.push({
+      key,
+      label: `${String(cursor.getMonth() + 1).padStart(2, '0')}/${String(cursor.getDate()).padStart(2, '0')}`,
+      minutes: day ? day.minutes : 0,
+      system: day ? Array.from(day.systems).join(', ') : 'Stable',
+    })
+    cursor.setDate(cursor.getDate() + 1)
+  }
+
+  return result
 }
 
 function MiniBars({ data }) {
   const max = Math.max(...data.map((d) => d.minutes), 1)
   return (
     <div className="mini-bars">
-      {data.map((item) => (
-        <div key={item.key} className="bar-wrap" title={`${item.label} · ${item.minutes}m`}>
-          <div
-            className={`bar ${item.minutes > 0 ? 'bar-down' : 'bar-ok'}`}
-            style={{ height: `${Math.max((item.minutes / max) * 100, item.minutes > 0 ? 12 : 8)}%` }}
-          />
-          <span>{item.label}</span>
-        </div>
-      ))}
+      {data.map((item) => {
+        const isVisualDown = item.minutes > 0 && item.key !== OBSERVATION_END
+        const visualMinutes = isVisualDown ? item.minutes : 0
+        return (
+          <div key={item.key} className="bar-wrap" title={`${item.label} · ${item.minutes}m`}>
+            <div
+              className={`bar ${isVisualDown ? 'bar-down' : 'bar-ok'}`}
+              style={{ height: `${Math.max((visualMinutes / max) * 100, visualMinutes > 0 ? 12 : 8)}%` }}
+            />
+            <span>{item.label}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -150,32 +342,42 @@ function MiniBars({ data }) {
 function AvailabilityGrid({ data, onSelectDate }) {
   return (
     <div className="availability-grid">
-      {data.map((item) => (
-        <button
-          key={item.key}
-          className={`day-tile ${item.minutes > 0 ? 'day-down' : 'day-ok'}`}
-          onClick={() => onSelectDate(item.key)}
-        >
-          <div className="day-label">{item.label}</div>
-          <div className="day-value">{item.minutes > 0 ? `${item.minutes}m` : 'OK'}</div>
-        </button>
-      ))}
+      {data.map((item) => {
+        const isVisualDown = item.minutes > 0 && item.key !== OBSERVATION_END
+        return (
+          <button
+            key={item.key}
+            className={`day-tile ${isVisualDown ? 'day-down' : 'day-ok'}`}
+            onClick={() => onSelectDate(item.key)}
+          >
+            <div className="day-label">{item.label}</div>
+            <div className="day-value">{isVisualDown ? `${item.minutes}m` : 'OK'}</div>
+          </button>
+        )
+      })}
     </div>
   )
 }
 
 export default function App() {
-  const [selectedIncident, setSelectedIncident] = useState(incidents[0])
+  const latestIncident = incidents.reduce((latest, current) =>
+    new Date(current.start) > new Date(latest.start) ? current : latest
+  , incidents[0])
+  const [selectedIncident, setSelectedIncident] = useState(latestIncident)
   const dailyData = useMemo(() => buildDailyData(), [])
+  const displayDailyData = useMemo(() => [...dailyData].reverse(), [dailyData])
   const totalDowntime = incidents.reduce((sum, item) => sum + item.duration, 0)
   const incidentCount = incidents.length
   const avgDowntime = Math.round(totalDowntime / incidentCount)
   const maxIncident = incidents.reduce((prev, curr) => (curr.duration > prev.duration ? curr : prev), incidents[0])
   const affectedSystems = new Set(incidents.map((item) => item.system)).size
-  const availability = (((16 * 24 * 60 - totalDowntime) / (16 * 24 * 60)) * 100).toFixed(2)
+  const observationDays = dailyData.length
+  const availability = (((observationDays * 24 * 60 - totalDowntime) / (observationDays * 24 * 60)) * 100).toFixed(2)
 
   const handleDateSelect = (dateKey) => {
-    const found = incidents.find((item) => item.start.startsWith(dateKey))
+    const found = [...incidents]
+      .filter((item) => item.start.startsWith(dateKey))
+      .sort((a, b) => b.duration - a.duration)[0]
     if (found) setSelectedIncident(found)
   }
 
@@ -257,7 +459,7 @@ export default function App() {
           <div className="metric-card">
             <div className="metric-label">期間可用率</div>
             <div className="metric-value">{availability}%</div>
-            <div className="metric-sub">Within 16-day observation window</div>
+            <div className="metric-sub">Within {observationDays}-day observation window</div>
           </div>
         </section>
 
@@ -270,8 +472,8 @@ export default function App() {
               </div>
               <div className="peak-badge">Longest incident · {maxIncident.system} · {fmtMinutes(maxIncident.duration)}</div>
             </div>
-            <MiniBars data={dailyData} />
-            <AvailabilityGrid data={dailyData} onSelectDate={handleDateSelect} />
+            <MiniBars data={displayDailyData} />
+            <AvailabilityGrid data={displayDailyData} onSelectDate={handleDateSelect} />
           </div>
 
           <div className="panel detail-panel">
