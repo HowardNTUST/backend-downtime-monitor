@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 const OBSERVATION_START = '2026-05-16'
 const OBSERVATION_END = '2026-07-14'
@@ -288,6 +288,15 @@ function fmtMinutes(mins) {
   return `${mins}m`
 }
 
+function fmtDateTime(date) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  return `${y}-${m}-${d} ${hh}:${mm}`
+}
+
 function buildDailyData() {
   const start = new Date(OBSERVATION_START)
   const end = new Date(OBSERVATION_END)
@@ -364,6 +373,7 @@ export default function App() {
     new Date(current.start) > new Date(latest.start) ? current : latest
   , incidents[0])
   const [selectedIncident, setSelectedIncident] = useState(latestIncident)
+  const [currentTime, setCurrentTime] = useState(() => new Date())
   const dailyData = useMemo(() => buildDailyData(), [])
   const displayDailyData = useMemo(() => [...dailyData].reverse(), [dailyData])
   const totalDowntime = incidents.reduce((sum, item) => sum + item.duration, 0)
@@ -373,6 +383,18 @@ export default function App() {
   const affectedSystems = new Set(incidents.map((item) => item.system)).size
   const observationDays = dailyData.length
   const availability = (((observationDays * 24 * 60 - totalDowntime) / (observationDays * 24 * 60)) * 100).toFixed(2)
+  const isLiveLatestIncident = selectedIncident.start.startsWith(OBSERVATION_END)
+  const displayStartTime = isLiveLatestIncident
+    ? fmtDateTime(new Date(currentTime.getTime() - selectedIncident.duration * 60 * 1000))
+    : selectedIncident.start
+  const displayEndTime = isLiveLatestIncident ? fmtDateTime(currentTime) : selectedIncident.end
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date())
+    }, 60 * 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   const handleDateSelect = (dateKey) => {
     const found = [...incidents]
@@ -505,8 +527,8 @@ export default function App() {
             </div>
 
             <div className="detail-block">
-              <div className="detail-row"><span>開始時間</span><strong>{selectedIncident.start}</strong></div>
-              <div className="detail-row"><span>結束時間</span><strong>{selectedIncident.end}</strong></div>
+              <div className="detail-row"><span>開始時間</span><strong>{displayStartTime}</strong></div>
+              <div className="detail-row"><span>結束時間</span><strong>{displayEndTime}</strong></div>
               <div className="detail-row"><span>負責團隊</span><strong>{selectedIncident.owner}</strong></div>
               <div className="detail-row"><span>Root Cause</span><strong>{selectedIncident.rootCause}</strong></div>
             </div>
